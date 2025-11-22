@@ -1,0 +1,37 @@
+## Setup Instructions
+
+### 1. Activate Virtual Environment
+```bash
+.\env\Scripts\activate
+```
+
+### 2. Run the Application
+```bash
+uvicorn main:app --reload
+```
+
+## How to Get API Token
+
+To use this application, you need a Vyro.ai API token. Here's how to get one:
+
+1. **Visit Vyro.ai Website**: Go to [Vyro.ai](https://vyro.ai) or their official website
+2. **Sign Up/Login**: Create an account or log in to your existing account
+3. **Navigate to API Section**: Look for the "API" or "Developer" section in your account dashboard
+4. **Generate API Key**: 
+   - Go to your account settings or API dashboard
+   - Click on "Generate API Key" or "Create Token"
+   - Copy the generated token (it should start with `vk-`)
+5. **Configure the Token**: 
+   - Open `main.py` file
+   - Replace the `SECRET_KEY` value on line 26 with your API token:
+     ```python
+     SECRET_KEY = "your-api-token-here"
+     ```
+   - Alternatively, you can store it in `secret_key.txt` and load it from there
+
+**Note**: Keep your API token secure and never share it publicly or commit it to version control.
+
+## Example Prompt
+```
+Horse riding on mars
+```

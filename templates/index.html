@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Video Generator</title>
+    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            background-color: #f9f9f9;
+            color: #333;
+        }
+        h1 {
+            color: #0056b3;
+            margin-bottom: 30px;
+        }
+        .btn-custom {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            transition: background-color 0.3s;
+        }
+        .btn-custom:hover {
+            background-color: #0056b3;
+        }
+        .result-container {
+            margin-top: 20px;
+            border: 1px solid #ddd;
+            border-radius: .375rem;
+            padding: 20px;
+            background-color: #fff;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        }
+        #generatedVideo {
+            margin-top: 10px;
+            max-width: 100%;
+            border: 2px solid #0056b3;
+            border-radius: .375rem;
+        }
+        .footer {
+            margin-top: 30px;
+            text-align: center;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 class="text-center my-4">AI Video Generator</h1>
+        <br>
+        <h2 class="text-center my-4">Text to Video</h2>
+
+        <div class="form-group">
+            <label for="promptInput">Enter Prompt:</label>
+            <input type="text" class="form-control" id="promptInput" placeholder="Describe the video you want to generate" />
+        </div>
+
+        <div class="form-group">
+            <label for="styleSelect">Choose Style:</label>
+            <select class="form-control" id="styleSelect">
+                <option value="imagine-v1">imagine-v1</option>
+                <option value="imagine-v2">imagine-v2</option>
+                <option value="kling-1.0-standard">kling-1.0-standard</option>
+                <option value="kling-1.0-pro">kling-1.0-pro</option>
+                <option value="kling-1.5">kling-1.5</option>
+                <option value="hailuo-ai">hailuo-ai</option>
+                <option value="hailuo-live-ai">hailuo-live-ai</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="aspectRatioSelect">Choose Aspect Ratio:</label>
+            <select class="form-control" id="aspectRatioSelect">
+                <option value="16:9">16:9 (Widescreen)</option>
+                <option value="9:16">9:16 (Vertical)</option>
+                <option value="1:1">1:1 (Square)</option>
+            </select>
+        </div>
+
+        <button class="btn btn-custom btn-lg" id="generateButton">Generate Video</button>
+        
+        <div id="result" class="result-container d-none">
+            <h2>Generated Video:</h2>
+            <video id="generatedVideo" controls></video>
+        </div>
+
+        <div class="footer">
+            <p>&copy; 2024 AI Video Generator | Powered by Vyro AI</p>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('generateButton').onclick = async function() {
+            const prompt = document.getElementById('promptInput').value;
+            const style = document.getElementById('styleSelect').value;
+            const aspectRatio = document.getElementById('aspectRatioSelect').value;
+            
+            if (!prompt) {
+                alert("Please enter a prompt.");
+                return;
+            }
+
+            try {
+                // Disable button and show loading state
+                const button = this;
+                button.disabled = true;
+                button.innerHTML = 'Generating...';
+
+                // Generate video
+                const response = await fetch("http://127.0.0.1:8000/generate-video", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+                    body: new URLSearchParams({ prompt, style, aspect_ratio: aspectRatio }),
+                });
+
+                if (!response.ok) {
+                    throw new Error("Failed to generate video. Please try again.");
+                }
+
+                const data = await response.json();
+                const videoId = data.id;
+
+                // Poll for video status
+                const checkStatus = async () => {
+                    const statusResponse = await fetch(`http://127.0.0.1:8000/check-status/${videoId}`);
+                    const code = await statusResponse.json();
+
+                    if (statusData.video?.code === 2) {
+                        // Video is ready
+                        const resultDiv = document.getElementById('result');
+                        const generatedVideo = document.getElementById('generatedVideo');
+                        
+                        generatedVideo.src = statusData.video.url.generation;
+                        resultDiv.classList.remove('d-none');
+                        
+                        // Reset button
+                        button.disabled = false;
+                        button.innerHTML = 'Generate Video';
+                    } else if (statusData.video?.status === "failed") {
+                        throw new Error("Video generation failed");
+                    } else {
+                        // Continue polling
+                        setTimeout(checkStatus, 5000); // Check every 5 mins
+                    }
+                };
+
+                // Start polling
+                checkStatus();
+
+            } catch (error) {
+                console.error("Error:", error);
+                alert("An error occurred. Please try again later.");
+                
+                // Reset button
+                button.disabled = false;
+                button.innerHTML = 'Generate Video';
+            }
+        };
+    </script>
+
+    <script src="https://code.jquery.com/jquery-3.5.1.slim.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.0.6/dist/umd/popper.min.js"></script>
+    <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
+</body>
+</html>

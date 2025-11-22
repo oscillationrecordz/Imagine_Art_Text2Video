@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>AI Video Generator</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+    <style>
+        body {
+            background-color: #f0f2f5;
+            font-family: 'Arial', sans-serif;
+        }
+        h1 {
+            color: #007bff;
+        }
+        .result-container {
+            margin-top: 20px;
+            padding: 20px;
+            border: 1px solid #dee2e6;
+            background-color: #fff;
+            border-radius: 8px;
+        }
+        video {
+            width: 100%;
+            border-radius: 8px;
+            border: 2px solid #007bff;
+        }
+    </style>
+</head>
+<body>
+<div class="container mt-5">
+    <h1 class="text-center">Text-to-Video Generator</h1>
+    <div class="form-group">
+        <label for="promptInput">Prompt</label>
+        <input type="text" class="form-control" id="promptInput" placeholder="Describe your video idea...">
+    </div>
+    <div class="form-group">
+        <label for="styleSelect">Style</label>
+        <select class="form-control" id="styleSelect">
+            <option value="imagine-v1">imagine-v1</option>
+            <option value="imagine-v2">imagine-v2</option>
+            <option value="kling-1.0-standard">kling-1.0-standard</option>
+            <option value="kling-1.0-pro">kling-1.0-pro</option>
+            <option value="kling-1.5">kling-1.5</option>
+            <option value="hailuo-ai">hailuo-ai</option>
+            <option value="hailuo-live-ai">hailuo-live-ai</option>
+        </select>
+    </div>
+    <div class="form-group">
+        <label for="aspectRatioSelect">Aspect Ratio</label>
+        <select class="form-control" id="aspectRatioSelect">
+            <option value="16:9">16:9 (Widescreen)</option>
+            <option value="9:16">9:16 (Vertical)</option>
+            <option value="1:1">1:1 (Square)</option>
+        </select>
+    </div>
+    <button id="generateButton" class="btn btn-primary btn-block">Generate Video</button>
+
+    <div id="result" class="result-container d-none">
+        <h3>Generated Video</h3>
+        <video id="generatedVideo" controls></video>
+    </div>
+</div>
+
+<script>
+    document.getElementById("generateButton").addEventListener("click", async function () {
+        const prompt = document.getElementById("promptInput").value;
+        const style = document.getElementById("styleSelect").value;
+        const aspect_ratio = document.getElementById("aspectRatioSelect").value;
+
+        if (!prompt) {
+            alert("Please enter a prompt.");
+            return;
+        }
+
+        const button = this;
+        button.disabled = true;
+        button.innerText = "Generating...";
+
+        try {
+            const response = await fetch("/generate-video", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/x-www-form-urlencoded"
+                },
+                body: new URLSearchParams({ prompt, style, aspect_ratio })
+            });
+
+            const data = await response.json();
+            const videoId = data.id;
+
+            const checkStatus = async () => {
+                const res = await fetch(`/check-status/${videoId}`);
+                const statusData = await res.json();
+
+                if (statusData.video?.status === "finished" && statusData.video?.code === 2) {
+                    const videoUrl = statusData.video.url.generation;
+                    document.getElementById("generatedVideo").src = videoUrl;
+                    document.getElementById("result").classList.remove("d-none");
+
+                    button.disabled = false;
+                    button.innerText = "Generate Video";
+                } else if (statusData.video?.status === "failed") {
+                    alert("Video generation failed.");
+                    button.disabled = false;
+                    button.innerText = "Generate Video";
+                } else {
+                    setTimeout(checkStatus, 5000);
+                }
+            };
+
+            checkStatus();
+
+        } catch (error) {
+            alert("An error occurred: " + error.message);
+            button.disabled = false;
+            button.innerText = "Generate Video";
+        }
+    });
+</script>
+</body>
+</html>
